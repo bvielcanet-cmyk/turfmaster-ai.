@@ -53,6 +53,13 @@ def test_paris_proposes():
     assert lu[0]["paris"] == ["MULTI", "SIMPLE_PLACE"]
 
 
+def test_pronostic_et_avis():
+    assert pmu.lire_pronostic({"selection": [{"num_partant": 5, "rang": 1}, {"num_partant": 2, "rang": 2},
+                                             {"num_partant": 7}]}) == {"5": 1, "2": 2}
+    assert pmu.lire_pronostic(None) == {}
+    assert "AVIS" in pmu.lire_partants(PARTICIPANTS).columns
+
+
 def test_arrivee():
     with mock.patch("requests.get", side_effect=faux_get):
         a = pmu.arrivee("21112026", 1, 1)

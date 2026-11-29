@@ -257,6 +257,11 @@ def partants_pmu(jour, reunion, course):
     return pmu.partants(jour, reunion, course)
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def pronostic_pmu(jour, reunion, course):
+    return pmu.pronostic(jour, reunion, course)
+
+
 @st.cache_data(ttl=60, show_spinner=False)
 def cotes_place_pmu(jour, reunion, course):
     return pmu.cotes_place(jour, reunion, course)
@@ -492,7 +497,19 @@ def pronostics_html(liste):
         f'<small>{escape(x["chevaux"])}</small></span><b>{pct(x["chance"])}</b></div>' for x in liste)
 
 
-def ticket_html(t, maintenant):
+AVIS = {"POSITIF": "🗣️ entraîneur confiant", "NEGATIF": "🗣️ entraîneur réservé"}
+
+
+def infos_html(x, rang):
+    """Avis de l'entraîneur et pronostic du PMU : à titre indicatif, ils ne changent pas le pourcentage."""
+    morceaux = [AVIS.get(x.get("avis"), "")]
+    if rang:
+        morceaux.append(f"🗞️ {rang}{'er' if rang == 1 else 'e'} choix du pronostic PMU")
+    morceaux = [m for m in morceaux if m]
+    return f'<div class="tm-sous">{" · ".join(morceaux)}</div>' if morceaux else ""
+
+
+def ticket_html(t, maintenant, rangs=None):
     """Le ticket du one-shot : quoi jouer, quand, et les deux seules issues."""
     mode, etapes = decision.MODES[t["cle"]], []
     pari = "PLACÉ" if mode["pari"] == "PLACE" else "GAGNANT"
@@ -500,17 +517,22 @@ def ticket_html(t, maintenant):
         x, f = e["course"], decision.FEUX[e["course"]["feu"]]
         dans = decision.minutes_avant(x["heure"], maintenant)
         quand = f" · dans {dans} min" if 0 <= dans < 60 else ""
+        double = len(t["etapes"]) > 1
         if k == 0:
-            mise = f'💶 Mets <b>{montant_texte(t["montant"])}</b> en Simple {pari.capitalize()}'
+            pari_pmu = "un Report+, 1re course" if double else f"Simple {pari.capitalize()}"
+            mise = f'💶 Mets <b>{montant_texte(t["montant"])}</b> en {pari_pmu} : Simple {pari.capitalize()}'
+            if not double:
+                mise = f'💶 Mets <b>{montant_texte(t["montant"])}</b> en Simple {pari.capitalize()}'
         else:
             combien = f' (environ {montant_texte(e["mise"])})' if e["mise"] else ""
-            mise = f'🔁 Si le 1er passe, <b>rejoue tout ce qu\'il a rapporté</b>{combien}'
+            mise = f'🔁 2e course du Report+, <b>report de 100 %</b> : le PMU rejoue tout seul les gains{combien}'
         numero = f"{k + 1}. " if len(t["etapes"]) > 1 else ""
         etapes.append(
             f'<div class="tm-etape"><div class="tm-quand">{numero}<b>{escape(x["heure"])}</b> '
             f'{escape(x["hippodrome"])} · {escape(x["course"])}{quand}</div>'
             f'<div class="tm-fiabilite tm-texte-{x["feu"]}">{f["emoji"]} {f["titre"]}</div>'
             f'<div class="tm-cheval-joue">🐎 n° {escape(x["num"])} {escape(x["nom"])} <u>{pari}</u></div>'
+            f'{infos_html(x, (rangs or {}).get(x["course"]))}'
             f'<div class="tm-mise">{mise}</div></div>')
     tout = "les deux passent" if len(etapes) > 1 else "ça passe"
     return (f'<div class="tm-carte tm-ticket"><div class="tm-pari-jour"><span>🎟️ {mode["nom"]}</span>'
@@ -839,11 +861,21 @@ with onglet_jour:
                             captions=[f"{pct(t['chance'])} de chances · +{montant_texte(t['gain'])} environ"
                                       for t in tickets.values()])
                         if len(tickets) < len(decision.MODES):
-                            st.caption("Pas de deuxième course assez fiable pour enchaîner.")
+                            st.caption("Pas de deuxième course assez fiable sur le même hippodrome pour un Report+.")
                     with zone_ticket:
                         t, mode = tickets[facon], decision.MODES[facon]
                         maintenant = heure_paris()
-                        st.markdown(ticket_html(t, maintenant), unsafe_allow_html=True)
+                        rangs = {}
+                        for e in t["etapes"]:
+                            x = e["course"]
+                            try:
+                                rangs[x["course"]] = pronostic_pmu(feux["jour"], x["reunion"], x["numero"]).get(x["num"])
+                            except pmu.PmuErreur:
+                                pass  # le pronostic n'est qu'une indication : le ticket s'en passe
+                        st.markdown(ticket_html(t, maintenant, rangs), unsafe_allow_html=True)
+                        if len(t["etapes"]) > 1:
+                            st.caption("🔁 Sur le site ou l'appli du PMU, choisis le pari **Report+**, les deux courses et "
+                                       "un report de 100 %. Un non-partant ou une course annulée ne te fait rien perdre.")
                         if t["gain"] < decision.PETIT_GAIN * montant:
                             st.warning(f"🤏 **Très petit gain** : +{montant_texte(t['gain'])} pour "
                                        f"{montant_texte(montant)} risqués. Ça n'en vaut sans doute pas la peine : "

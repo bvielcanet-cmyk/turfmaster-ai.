@@ -73,14 +73,17 @@ pari gagnant, donc du hasard. Multi et Tiercé ne figurent pas dans ce tableau (
 L'application sert à jouer **ponctuellement, pour s'amuser** : 20 ou 50 € sur une ou deux courses. Elle choisit
 la course où le favori a le plus de chances d'être placé (jamais une 🔴, ni un favori coté moins de 1,5 : il
 n'y aurait presque rien à gagner). On peut aussi choisir sa course.
-Pour un doublé, la 2e course part au moins 20 minutes après la 1re, pour rejouer tout ce qu'elle a rapporté.
+Un doublé se joue en **Report+** du PMU : deux courses d'une **même réunion** (même hippodrome, même jour), la 2e
+au moins 20 minutes après la 1re, report de 100 %. Le PMU rejoue tout seul les gains ; un non-partant ou une
+course annulée ne fait rien perdre. Le Report+ n'est ni plus ni moins favorable que deux paris joués à la
+main : il enchaîne des Simples, avec leur prélèvement habituel. Il évite seulement d'oublier de rejouer.
 
 | Façon de jouer | Pari | Fini en gain | Gain habituel si ça passe | Moyenne des mises | Cas |
 |---|---|--:|--:|--:|--:|
 | 🛡️ Tranquille | 1 Placé | 72,8 % | +30 % | −4,6 % | 180 |
 | 🚀 Gros coup | 1 Gagnant | 44,4 % | +100 % | −7,2 % | 180 |
-| 🎢 Doublé | 2 Placés enchaînés | 54,5 % | +68 % | −7,8 % | 165 |
-| 💥 Jackpot | 2 Gagnants enchaînés | 22,4 % | +320 % | −1,1 % (de −25 à +24 %) | 165 |
+| 🎢 Doublé | 2 Placés en Report+ | 55,6 % | +76 % | −0,8 % (de −24 à +22 %) | 45 |
+| 💥 Jackpot | 2 Gagnants en Report+ | 20,0 % | +299 % | −9,5 % (de −54 à +40 %) | 45 |
 
 Mesuré du 22/09 au 20/11/2026 sur les 3 courses les plus sûres de chaque jour (et leurs paires), cotes connues
 au moins 10 minutes avant le départ, rapports officiels. Novembre a été moins bon : 63 %, 40 %, 46 % et 19 %
@@ -92,6 +95,15 @@ un seul pari, aux rapports officiels. Une grosse mise sur une petite course peut
 
 **Plafonds d'affichage** : 75 % pour un cheval placé, 50 % pour un gagnant. Au-delà, le calcul promettait plus
 que la réalité. Ils ont été fixés après avoir vu les 60 jours : pas de confirmation indépendante.
+
+### Avis de l'entraîneur et pronostic du PMU : affichés, pas comptés
+
+Tous deux sont publiés avant la course. Sur 60 jours, ils apportent un peu d'information : les chevaux à avis
+positif sont placés 10 % plus souvent que leur cote ne le prévoit, les 2e et 3e choix du pronostic PMU 11 %.
+Mais ajoutés aux cotes, ils n'améliorent la prévision de novembre que d'un écart indiscernable du hasard
+(gagnant trouvé 28,0 % au lieu de 27,8 %), et parier sur ces chevaux perd encore (−10 à −16 %). Ils
+sont donc affichés sur le ticket à titre indicatif, sans changer le pourcentage. Ce résultat suppose qu'ils
+ne sont pas modifiés après la course : à vérifier.
 
 ### Météo, hippodrome, terrain, historique : testés, non retenus
 
