@@ -359,7 +359,7 @@ def trouver(at, sheets=None):
 def deux_courses(monkeypatch):
     lignes = [{"course": c, "heure": h, "hippodrome": "Auteuil", "feu": "vert", "favori": f"n° {n} CHEVAL",
                "num": n, "nom": "CHEVAL", "cote": 2.0, "reunion": 1, "numero": k, "brut": .7, "place": .7,
-               "victoire": .45, "offerts": [], "pronostics": [], "arrivee": [], "partants": 8}
+               "victoire": .45, "offerts": [], "pronostics": [], "arrivee": [], "partants": 8, "avis": "POSITIF"}
               for c, h, n, k in (("R1C1", "14:00", "5", 1), ("R1C2", "15:00", "6", 2))]
     monkeypatch.setattr(decision, "cribler", lambda *a, **k: lignes)
 
@@ -385,7 +385,8 @@ def test_double_note_puis_termine_pour_aujourd_hui(monkeypatch):
     trouver(at, feuille)
     with mock.patch("requests.get", side_effect=faux_get), mock.patch("streamlit.connection", return_value=feuille):
         champ(at.radio, "🎲 Je joue comment ?").set_value("jackpot").run()
-        assert "rejoue tout" in " ".join(textes(at.markdown))
+        ecran = " ".join(textes(at.markdown) + textes(at.caption))
+        assert "Report+" in ecran and "report de 100 %" in ecran and "entraîneur confiant" in ecran
         bouton(at, "C'est joué, note-le").click().run()
     ligne = feuille.onglets["TurfMaster"].iloc[0]
     assert ligne["pari"] == "Doublé Gagnant" and ligne["course"] == "R1C1 > R1C2" and ligne["chevaux"] == "5 > 6"

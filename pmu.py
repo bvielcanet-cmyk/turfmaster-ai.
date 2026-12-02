@@ -133,13 +133,25 @@ def lire_partants(data):
         if cote is not None:
             morceaux.append(f"cote {cote:g}")
         lignes.append({"FULL_ID": f"{num} - {nom}", "NUM": num, "NOM": nom, "COTE": cote,
-                       "MUSIQUE": musique, "Info": " | ".join(morceaux)})
-    df = pd.DataFrame(lignes, columns=["FULL_ID", "NUM", "NOM", "COTE", "MUSIQUE", "Info"])
+                       "MUSIQUE": musique, "Info": " | ".join(morceaux), "AVIS": p.get("avisEntraineur") or ""})
+    df = pd.DataFrame(lignes, columns=["FULL_ID", "NUM", "NOM", "COTE", "MUSIQUE", "Info", "AVIS"])
     return df.sort_values("NUM", key=lambda s: s.astype(int)).reset_index(drop=True) if not df.empty else df
 
 
 def partants(jour, reunion, course):
     return lire_partants(_get(f"{BASE}/{date_pmu(jour)}/R{reunion}/C{course}/participants"))
+
+
+# --- Pronostic du PMU (publié avant la course) ---------------------------------
+
+def lire_pronostic(data):
+    """{numéro: rang dans le pronostic du PMU}."""
+    return {str(s["num_partant"]): s["rang"] for s in (data or {}).get("selection") or []
+            if s.get("num_partant") and s.get("rang")}
+
+
+def pronostic(jour, reunion, course):
+    return lire_pronostic(_get(f"{BASE}/{date_pmu(jour)}/R{reunion}/C{course}/pronostics"))
 
 
 # --- Cotes probables du Simple Placé -------------------------------------------

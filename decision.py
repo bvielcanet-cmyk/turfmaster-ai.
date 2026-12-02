@@ -69,10 +69,11 @@ MODES = {
                    "quoi": "1 cheval placé", "gagne": .728, "gain": .30, "net": -.046},
     "gros": {"nom": "🚀 Gros coup", "pari": "GAGNANT", "courses": 1, "carnet": "Simple Gagnant",
              "quoi": "1 cheval gagnant", "gagne": .444, "gain": 1.00, "net": -.072},
+    # deux courses d'une même réunion, pour tout jouer en un seul pari « Report+ » du PMU
     "double": {"nom": "🎢 Doublé", "pari": "PLACE", "courses": 2, "carnet": "Doublé Placé",
-               "quoi": "2 placés à la suite", "gagne": .545, "gain": .68, "net": -.078},
+               "quoi": "2 placés à la suite, en Report+", "gagne": .556, "gain": .76, "net": -.008},
     "jackpot": {"nom": "💥 Jackpot", "pari": "GAGNANT", "courses": 2, "carnet": "Doublé Gagnant",
-                "quoi": "2 gagnants à la suite", "gagne": .224, "gain": 3.20, "net": -.011},
+                "quoi": "2 gagnants à la suite, en Report+", "gagne": .200, "gain": 2.99, "net": -.095},
 }
 
 # Pronostic par type de pari, toujours sur les chevaux les moins cotés.
@@ -226,16 +227,22 @@ def jouables(lignes, cle):
                    and (not x["offerts"] or code in x["offerts"])], key=lambda x: x["brut"], reverse=True)
 
 
+def report_possible(x):
+    """Le Report+ est-il proposé sur cette course ? (liste des paris inconnue : on suppose que oui)"""
+    return not x["offerts"] or "REPORT_PLUS" in x["offerts"]
+
+
 def choisir_courses(lignes, cle, voulue=None):
     """La ou les courses du one-shot, dans l'ordre de départ. [] si ce mode est impossible.
 
-    Même choix pour tous les modes : le favori qui a le plus de chances d'être placé. Pour deux courses,
-    la paire la plus sûre avec le temps de rejouer les gains entre les deux."""
+    Même choix pour tous les modes : le favori qui a le plus de chances d'être placé. Pour deux courses, la
+    paire la plus sûre d'une même réunion (le Report+ du PMU ne relie que celles-là), où le Report+ est proposé."""
     possibles = jouables(lignes, cle)
     if MODES[cle]["courses"] == 1:
         return next(([x] for x in possibles if voulue in (None, x["course"])), [])
     paires = [(a, b) for a, b in itertools.combinations(possibles, 2)
               if abs(_minutes(a["heure"]) - _minutes(b["heure"])) >= ECART_DOUBLE
+              and a["reunion"] == b["reunion"] and all(report_possible(x) for x in (a, b))
               and voulue in (None, a["course"], b["course"])]
     if not paires:
         return []
@@ -279,6 +286,13 @@ def risque_pari(chance, cote, mise):
             "cout_moyen": float(-moyen) if moyen < 0 else None}
 
 
+def avis_de(partants, num):
+    if "AVIS" not in partants:
+        return ""
+    trouve = partants.loc[partants["NUM"].astype(str) == str(num), "AVIS"]
+    return str(trouve.iloc[0]) if len(trouve) else ""
+
+
 def cribler(jour, maintenant, programme, lire_partants):
     """Courses françaises qui ne sont pas encore parties, classées par prédiction (favori placé)."""
     lignes = []
@@ -286,7 +300,8 @@ def cribler(jour, maintenant, programme, lire_partants):
         if c["pays"] != "FRA" or c["statut"] != "à venir" or pmu.depart_passe(c, jour, maintenant):
             continue
         try:
-            ordre = ordre_estime(lire_partants(jour, c["reunion"], c["course"]))
+            partants = lire_partants(jour, c["reunion"], c["course"])
+            ordre = ordre_estime(partants)
         except pmu.PmuErreur:
             continue
         couleur = feu(ordre)
@@ -297,6 +312,7 @@ def cribler(jour, maintenant, programme, lire_partants):
                            "places_payees": nombre_places(len(ordre)), "libelle": c.get("libelle", ""), "heure": c["heure"], "hippodrome": c["hippodrome"], "feu": couleur,
                            "favori": f"n° {f['num']} {f['nom']}",
                            "num": str(f["num"]), "nom": f["nom"], "cote": float(f["cote"]),
+                           "avis": avis_de(partants, f["num"]),
                            "reunion": c["reunion"], "numero": c["course"], "victoire": gagne, "place": place,
                            "partants": len(ordre), "offerts": c.get("paris") or [],
                            "pronostics": pronostics(ordre, c.get("paris"))})

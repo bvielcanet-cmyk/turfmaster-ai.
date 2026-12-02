@@ -88,8 +88,8 @@ def test_les_chances_affichees_font_100():
     assert vu["victoire"].sum() == pytest.approx(1) and vu["place"].sum() == pytest.approx(2)
 
 
-def ligne(ident, heure, brut, feu="vert", offerts=(), cote=2.0):
-    return {"course": ident, "cote": cote, "heure": heure, "brut": brut, "feu": feu, "offerts": list(offerts),
+def ligne(ident, heure, brut, feu="vert", offerts=(), cote=2.0, reunion=1):
+    return {"course": ident, "cote": cote, "reunion": reunion, "heure": heure, "brut": brut, "feu": feu, "offerts": list(offerts),
             "place": brut, "victoire": brut / 2}
 
 
@@ -105,6 +105,14 @@ def test_choix_du_one_shot():
     assert ids("tranquille", "R") == []
     assert decision.choisir_courses(lignes[:2], "double") == []
     assert decision.choisir_courses([ligne("P", "14:00", .9, cote=1.1)], "tranquille") == []  # rien à gagner
+
+
+def test_double_toujours_sur_un_meme_hippodrome_en_report_plus():
+    lignes = [ligne("A", "14:00", .80, reunion=1), ligne("B", "15:00", .79, reunion=2),
+              ligne("C", "15:30", .60, reunion=1), ligne("D", "16:00", .70, reunion=2, offerts=["SIMPLE_PLACE"])]
+    assert [x["course"] for x in decision.choisir_courses(lignes, "double")] == ["A", "C"]
+    assert decision.choisir_courses(lignes, "double", "D") == []  # pas de Report+ proposé sur D
+    assert decision.choisir_courses(lignes[:2], "jackpot") == []  # deux hippodromes différents
 
 
 def test_ticket():
